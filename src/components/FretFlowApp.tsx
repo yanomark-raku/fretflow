@@ -86,12 +86,19 @@ export function FretFlowApp({
   const [manualBpmStr, setManualBpmStr] = useState("");
   const [intakeError, setIntakeError] = useState<string | null>(null);
 
-  // Tab Audio Capture state
+  // Tab Audio Capture & Microphone Recording state
+  const [supportsTabCapture, setSupportsTabCapture] = useState(false);
   const [isCapturingAudio, setIsCapturingAudio] = useState(false);
   const [captureSeconds, setCaptureSeconds] = useState(0);
   const captureRecorderRef = useRef<MediaRecorder | null>(null);
   const captureStreamRef = useRef<MediaStream | null>(null);
   const captureTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const [isRecordingMic, setIsRecordingMic] = useState(false);
+  const [micSeconds, setMicSeconds] = useState(0);
+  const micRecorderRef = useRef<MediaRecorder | null>(null);
+  const micStreamRef = useRef<MediaStream | null>(null);
+  const micTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // Processing Pipeline state
   const [progress, setProgress] = useState<PipelineProgress>({
@@ -162,6 +169,10 @@ export function FretFlowApp({
   }, []);
 
   useEffect(() => {
+    setSupportsTabCapture(
+      typeof navigator !== "undefined" &&
+        Boolean(navigator.mediaDevices && "getDisplayMedia" in navigator.mediaDevices)
+    );
     void detectWebGpuSupport().then((ok) => {
       setHasWebGpu(ok);
       if (ok) {
@@ -578,6 +589,85 @@ export function FretFlowApp({
     }
   };
 
+  // Alternative 2B: Microphone Recording (works on iPhone Safari, Android, and Desktop)
+  const handleToggleMicRecording = async () => {
+    if (isRecordingMic) {
+      micRecorderRef.current?.stop();
+      micStreamRef.current?.getTracks().forEach((t) => t.stop());
+      if (micTimerRef.current) clearInterval(micTimerRef.current);
+      setIsRecordingMic(false);
+      return;
+    }
+
+    setIntakeError(null);
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setIntakeError("このブラウザはマイク録音に対応していません。動画/音声ファイルから読み込んでください。");
+      return;
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: false,
+          noiseSuppression: false,
+          autoGainControl: false,
+        },
+      });
+      const chunks: Blob[] = [];
+      const recorder = new MediaRecorder(stream);
+      micRecorderRef.current = recorder;
+      micStreamRef.current = stream;
+
+      recorder.ondataavailable = (ev) => {
+        if (ev.data.size > 0) chunks.push(ev.data);
+      };
+
+      recorder.onstop = async () => {
+        if (micTimerRef.current) clearInterval(micTimerRef.current);
+        stream.getTracks().forEach((t) => t.stop());
+        setIsRecordingMic(false);
+
+        if (chunks.length === 0) return;
+        const blob = new Blob(chunks, { type: recorder.mimeType || "audio/mp4" });
+        try {
+          setProgress({
+            stage: "decoding_audio",
+            percent: 10,
+            message: "録音した音声をデコード中...",
+          });
+          const ab = await blob.arrayBuffer();
+          const audioBuffer = await decodeAudioArrayBuffer(ab);
+          await runFullAnalysisPipeline({
+            audioBuffer,
+            title: ytMeta?.title || `マイク録音 (${new Date().toLocaleTimeString("ja-JP")})`,
+            artist: ytMeta?.artist || "Live Recording",
+            sourceType: "capture",
+            youtubeId: ytMeta?.videoId ?? null,
+            youtubeUrl: ytMeta?.url ?? null,
+            thumbnailUrl: ytMeta?.thumbnailUrl ?? "",
+            clipStartSec: 0,
+            clipEndSec: audioBuffer.duration,
+          });
+        } catch (err) {
+          setIntakeError(
+            err instanceof Error ? err.message : "録音音声のデコードに失敗しました。"
+          );
+        }
+      };
+
+      setMicSeconds(0);
+      setIsRecordingMic(true);
+      recorder.start(250);
+      micTimerRef.current = setInterval(() => {
+        setMicSeconds((s) => s + 1);
+      }, 1000);
+      showToast("マイク録音を開始しました。曲やギターを鳴らして「録音停止」を押すと自動解析します");
+    } catch {
+      setIsRecordingMic(false);
+      setIntakeError("マイクへのアクセスが許可されませんでした。ブラウザの設定でマイクを許可してください。");
+    }
+  };
+
   // Alternative 3: 1-Click Built-in Demo Song
   const handleRunDemoSong = async () => {
     setIntakeError(null);
@@ -966,23 +1056,59 @@ export function FretFlowApp({
                             className={`pill-tag ${ytMeta.audioAvailable ? "sage" : "amber"}`}
                           >
                             {ytMeta.audioAvailable
-                              ? "音声ストリーム取得OK"
-                              : "タブキャプチャ / ファイル併用"}
+                              ? "自動音声取得OK"
+                              : "YouTube直接取得制限あり"}
                           </span>
                         </div>
                       </div>
 
-                      <button
-                        id="start-youtube-analysis-btn"
-                        type="button"
-                        className="btn btn-primary"
-                        onClick={() => void handleStartYouTubeAnalysis()}
-                        disabled={isRunningPipeline}
-                      >
-                        <Sparkles size={16} />
-                        ギター抽出 & TAB作成
-                      </button>
+                      {ytMeta.audioAvailable ? (
+                        <button
+                          id="start-youtube-analysis-btn"
+                          type="button"
+                          className="btn btn-primary"
+                          onClick={() => void handleStartYouTubeAnalysis()}
+                          disabled={isRunningPipeline}
+                        >
+                          <Sparkles size={16} />
+                          ギター抽出 & TAB作成
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          className="btn btn-primary"
+                          onClick={() => fileInputRef.current?.click()}
+                          disabled={isRunningPipeline}
+                        >
+                          <Upload size={16} />
+                          動画/音声ファイルで解析
+                        </button>
+                      )}
                     </div>
+
+                    {!ytMeta.audioAvailable && (
+                      <div
+                        style={{
+                          marginTop: "0.75rem",
+                          padding: "0.8rem 1rem",
+                          borderRadius: "var(--radius-md)",
+                          background: "var(--accent-amber-soft)",
+                          border: "1px solid rgba(219, 124, 38, 0.34)",
+                          fontSize: "0.82rem",
+                          color: "var(--text-primary)",
+                          lineHeight: 1.55,
+                        }}
+                      >
+                        <strong style={{ color: "var(--accent-amber-bright)" }}>
+                          YouTube側の制限によりサーバーからの自動音声取得がブロックされています
+                        </strong>
+                        <p style={{ marginTop: "0.25rem", color: "var(--text-secondary)" }}>
+                          この曲のタイトル・サムネイル・YouTubeリンクは保持したまま、下の方法で解析できます：
+                          <br />• <strong>iPhone / スマホ</strong>: YouTubeの画面収録動画（.mov/.mp4）や音声ファイルを選択、または「マイク録音」で再生音を収録
+                          <br />• <strong>PCブラウザ</strong>: 「タブ音声キャプチャ」または動画/音声ファイルを選択
+                        </p>
+                      </div>
+                    )}
 
                     {/* Clip Range Selector */}
                     <div className="clip-range-bar">
@@ -1141,13 +1267,13 @@ export function FretFlowApp({
                   </div>
                 </div>
 
-                {/* Secondary Actions: File Upload, Browser Tab Audio Capture, 1-Click Demo */}
+                {/* Secondary Actions: Video/Audio File Upload, Mic Recording, PC Tab Audio Capture, 1-Click Demo */}
                 <div className="intake-secondary-row">
                   <div className="intake-alt-actions">
                     <input
                       ref={fileInputRef}
                       type="file"
-                      accept="audio/*"
+                      accept="audio/*,video/mp4,video/quicktime,video/webm,.mp3,.wav,.m4a,.flac,.ogg,.mp4,.mov,.webm"
                       style={{ display: "none" }}
                       onChange={(e) => void handleFileUpload(e)}
                     />
@@ -1156,32 +1282,57 @@ export function FretFlowApp({
                       className="btn btn-secondary btn-sm"
                       onClick={() => fileInputRef.current?.click()}
                       disabled={isRunningPipeline}
+                      title="音声ファイル（MP3/WAV/M4A）や画面収録動画（MOV/MP4）から音声を自動抽出して解析"
                     >
                       <Upload size={14} />
-                      音声ファイル (MP3/WAV/M4A)
+                      動画/音声ファイル (MP4/MOV/MP3)
                     </button>
 
                     <button
                       type="button"
                       className={`btn btn-sm ${
-                        isCapturingAudio ? "btn-danger" : "btn-secondary"
+                        isRecordingMic ? "btn-danger" : "btn-secondary"
                       }`}
-                      onClick={() => void handleToggleTabCapture()}
-                      disabled={isRunningPipeline}
-                      title="YouTube / YouTube Musicタブで再生中の音声を直接録音して解析"
+                      onClick={() => void handleToggleMicRecording()}
+                      disabled={isRunningPipeline || isCapturingAudio}
+                      title="iPhone・PCのマイクでスピーカー再生音やギター演奏を録音して解析"
                     >
-                      {isCapturingAudio ? (
+                      {isRecordingMic ? (
                         <>
                           <Radio size={14} className="spin" />
-                          録音停止 ({formatSecShort(captureSeconds)})
+                          録音停止して解析 ({formatSecShort(micSeconds)})
                         </>
                       ) : (
                         <>
                           <Mic size={14} />
-                          タブ音声を直接キャプチャ
+                          マイク録音
                         </>
                       )}
                     </button>
+
+                    {supportsTabCapture && (
+                      <button
+                        type="button"
+                        className={`btn btn-sm ${
+                          isCapturingAudio ? "btn-danger" : "btn-secondary"
+                        }`}
+                        onClick={() => void handleToggleTabCapture()}
+                        disabled={isRunningPipeline || isRecordingMic}
+                        title="PCブラウザで再生中のYouTube / YouTube Musicタブ音声を直接取り込んで解析"
+                      >
+                        {isCapturingAudio ? (
+                          <>
+                            <Radio size={14} className="spin" />
+                            キャプチャ停止 ({formatSecShort(captureSeconds)})
+                          </>
+                        ) : (
+                          <>
+                            <Radio size={14} />
+                            タブ音声キャプチャ (PC)
+                          </>
+                        )}
+                      </button>
+                    )}
 
                     <button
                       id="demo-song-btn"
@@ -1206,26 +1357,36 @@ export function FretFlowApp({
                     <div>
                       <div style={{ display: "flex", alignItems: "center", gap: "0.45rem", fontWeight: 700 }}>
                         <AlertCircle size={16} />
-                        読み込みエラー
+                        音声の自動取得が制限されました
                       </div>
-                      <p style={{ marginTop: "0.25rem", opacity: 0.92 }}>{intakeError}</p>
+                      <p style={{ marginTop: "0.25rem", opacity: 0.92, lineHeight: 1.55 }}>{intakeError}</p>
                       <div className="alert-banner-actions">
-                        <button
-                          type="button"
-                          className="btn btn-secondary btn-sm"
-                          onClick={() => void handleToggleTabCapture()}
-                        >
-                          <Mic size={13} />
-                          タブ音声キャプチャで解析
-                        </button>
                         <button
                           type="button"
                           className="btn btn-secondary btn-sm"
                           onClick={() => fileInputRef.current?.click()}
                         >
                           <Upload size={13} />
-                          手元の音声ファイルを開く
+                          動画/音声ファイルを開く (.mov/.mp4/.mp3)
                         </button>
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm"
+                          onClick={() => void handleToggleMicRecording()}
+                        >
+                          <Mic size={13} />
+                          マイクで録音して解析
+                        </button>
+                        {supportsTabCapture && (
+                          <button
+                            type="button"
+                            className="btn btn-secondary btn-sm"
+                            onClick={() => void handleToggleTabCapture()}
+                          >
+                            <Radio size={13} />
+                            タブ音声キャプチャ (PC)
+                          </button>
+                        )}
                       </div>
                     </div>
                     <button

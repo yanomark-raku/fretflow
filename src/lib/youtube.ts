@@ -181,6 +181,22 @@ function pickBestAudioFormat(
   return medium ?? sorted[0];
 }
 
+function normalizeYouTubeRestrictionReason(rawReason: string): string {
+  const lower = rawReason.toLowerCase();
+  if (
+    lower.includes("bot") ||
+    lower.includes("sign in") ||
+    rawReason.includes("ログイン") ||
+    lower.includes("login_required")
+  ) {
+    return "YouTube側のアクセス制限（クラウドサーバーからの自動音声取得ブロック）により、この動画の音声をサーバー経由で直接取得できませんでした。画面収録などの動画/音声ファイル（.mov/.mp4/.mp3/.wav）の読み込み、マイク録音、またはPCブラウザのタブ音声キャプチャから解析できます。";
+  }
+  if (lower.includes("age") || rawReason.includes("年齢")) {
+    return "年齢制限のある動画のため自動音声取得ができません。動画/音声ファイルまたはマイク録音から解析してください。";
+  }
+  return rawReason;
+}
+
 export async function resolveYouTubeAudioStream(
   videoId: string
 ): Promise<{ stream: ResolvedAudioStream | null; reason?: string; meta?: ResolvedAudioStream["meta"] }> {
@@ -227,7 +243,10 @@ export async function resolveYouTubeAudioStream(
       }
 
       if (data.playabilityStatus?.status !== "OK") {
-        lastReason = data.playabilityStatus?.reason || `${profile.name}: unplayable`;
+        lastReason =
+          data.playabilityStatus?.reason ||
+          data.playabilityStatus?.status ||
+          `${profile.name}: unplayable`;
         continue;
       }
 
@@ -261,7 +280,11 @@ export async function resolveYouTubeAudioStream(
     }
   }
 
-  return { stream: null, reason: lastReason, meta: fallbackMeta };
+  return {
+    stream: null,
+    reason: normalizeYouTubeRestrictionReason(lastReason),
+    meta: fallbackMeta,
+  };
 }
 
 export async function fetchYouTubeTrackMeta(rawUrl: string): Promise<YouTubeTrackMeta> {
