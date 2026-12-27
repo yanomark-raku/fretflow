@@ -38,6 +38,7 @@ import {
   decodeAudioArrayBuffer,
   encodeWavBlob,
   generateDemoTrackAudioBuffer,
+  isMobileDevice,
   sliceAudioBuffer,
 } from "@/lib/audio/audioUtils";
 import { detectWebGpuSupport, separateGuitarStem } from "@/lib/audio/guitarSeparator";
@@ -169,14 +170,16 @@ export function FretFlowApp({
   }, []);
 
   useEffect(() => {
+    const mobile = isMobileDevice();
     setSupportsTabCapture(
-      typeof navigator !== "undefined" &&
+      !mobile &&
+        typeof navigator !== "undefined" &&
         Boolean(navigator.mediaDevices && "getDisplayMedia" in navigator.mediaDevices)
     );
     void detectWebGpuSupport().then((ok) => {
       setHasWebGpu(ok);
-      if (ok) {
-        // Default to full AI HTDemucs 6-Stem when WebGPU is available
+      // Only default to 284MB HTDemucs 6-Stem on Desktop WebGPU; iPhone/mobile stays on fast_dsp to avoid iOS Jetsam OOM
+      if (ok && !mobile) {
         setSeparationMode("ai_htdemucs_6s");
       }
     });
@@ -231,20 +234,36 @@ export function FretFlowApp({
       setIntakeError(null);
       setSavedSongId(null);
 
+      // Immediately free previous song's WAV blobs to maximize available RAM on mobile Safari
+      revokeLocalObjectUrls();
+      audioBlobsRef.current = { original: null, guitar: null, backing: null };
+      setOriginalAudioUrl(null);
+      setGuitarAudioUrl(null);
+      setBackingAudioUrl(null);
+
       try {
+        const mobile = isMobileDevice();
         const modeToUse = params.preferredSeparation ?? separationMode;
         const totalDur = params.audioBuffer.duration;
         const startSec = Math.max(0, Math.min(params.clipStartSec, Math.max(0, totalDur - 1)));
-        const endSec =
+        let endSec =
           params.clipEndSec > startSec
             ? Math.min(params.clipEndSec, totalDur)
             : totalDur;
+
+        // Protect iOS Safari from Jetsam OOM on very long recordings (> 60s)
+        const maxMobileClipSec = 60;
+        let clippedNotice = false;
+        if (mobile && endSec - startSec > maxMobileClipSec) {
+          endSec = startSec + maxMobileClipSec;
+          clippedNotice = true;
+        }
 
         setProgress({
           stage: "decoding_audio",
           percent: 12,
           message: "解析区間の音声波形を準備中...",
-          detail: `${formatSecShort(startSec)} 〜 ${formatSecShort(endSec)} (${(endSec - startSec).toFixed(1)}秒)`,
+          detail: `${formatSecShort(startSec)} 〜 ${formatSecShort(endSec)} (${(endSec - startSec).toFixed(1)}秒)${clippedNotice ? " ※スマホ安定動作のため60秒に最適化" : ""}`,
         });
 
         const clipped = sliceAudioBuffer(params.audioBuffer, startSec, endSec);
@@ -271,7 +290,7 @@ export function FretFlowApp({
 
         const guitarPeaks = computeWaveformPeaks(sep.guitarBuffer, 180);
 
-        // Step 3: Polyphonic Guitar Transcription (Spotify Basic Pitch)
+        // Step 3: Polyphonic Guitar Transcription (Zero-leak Spotify Basic Pitch)
         const parsedManualBpm =
           params.overrideBpm ??
           (manualBpmStr.trim() && Number.isFinite(Number(manualBpmStr))
@@ -314,14 +333,26 @@ export function FretFlowApp({
           guitarPeaks,
         });
 
-        // Encode playable WAV blobs (22.05kHz stereo/mono keeps playback crisp and storage compact)
-        const [origBlob, guitarBlob, backingBlob] = await Promise.all([
-          encodeWavBlob(clipped, { sampleRate: 22050, mono: false }),
-          encodeWavBlob(sep.guitarBuffer, { sampleRate: 22050, mono: true }),
-          encodeWavBlob(sep.backingBuffer, { sampleRate: 22050, mono: true }),
-        ]);
+        // Encode playable WAV blobs SEQUENTIALLY (never parallel OfflineAudioContexts on iOS!)
+        setProgress({
+          stage: "optimizing_tab",
+          percent: 97,
+          message: "同期再生用の音源トラックを生成中...",
+          detail: "原曲・抽出ギター・伴奏トラックを準備しています",
+        });
+        const origBlob = await encodeWavBlob(clipped, {
+          sampleRate: 22050,
+          mono: mobile,
+        });
+        const guitarBlob = await encodeWavBlob(sep.guitarBuffer, {
+          sampleRate: 22050,
+          mono: true,
+        });
+        const backingBlob = await encodeWavBlob(sep.backingBuffer, {
+          sampleRate: 22050,
+          mono: true,
+        });
 
-        revokeLocalObjectUrls();
         audioBlobsRef.current = {
           original: origBlob,
           guitar: guitarBlob,
@@ -347,7 +378,9 @@ export function FretFlowApp({
           detail: `${tabScore.notes.length} ノート / ${tabScore.measures.length} 小節 / BPM ${tabScore.bpm}`,
         });
         showToast(
-          `TAB譜を生成しました（${tabScore.notes.length}ノート・BPM ${tabScore.bpm}）`
+          clippedNotice
+            ? `TAB譜を生成しました（${tabScore.notes.length}音・スマホ安定動作のため先頭60秒を解析）`
+            : `TAB譜を生成しました（${tabScore.notes.length}ノート・BPM ${tabScore.bpm}）`
         );
       } catch (err) {
         if (err instanceof DOMException && err.name === "AbortError") {
@@ -455,31 +488,49 @@ export function FretFlowApp({
     }
   };
 
-  // Alternative 1: Local Audio File Upload
+  // Alternative 1: Local Audio / Video (Screen Recording) File Upload
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     e.target.value = "";
 
     setIntakeError(null);
+    const mobile = isMobileDevice();
+    const sizeMb = file.size / (1024 * 1024);
+
+    // Prevent iOS Safari Jetsam crash when a very long HD screen recording (>140MB) is selected
+    if (mobile && sizeMb > 140) {
+      setIntakeError(
+        `選択されたファイルが大きすぎます（${sizeMb.toFixed(0)} MB）。iPhoneブラウザのメモリ上限を超えないよう、写真アプリで30〜60秒ほどにトリミングしてからアップロードしてください。`
+      );
+      return;
+    }
+
     setProgress({
       stage: "decoding_audio",
       percent: 8,
-      message: `${file.name} をデコード中...`,
+      message: `${file.name} から音声トラックを抽出中...`,
+      detail: `${sizeMb.toFixed(1)} MB — ブラウザ内で音声をデコードしています`,
     });
 
+    // Yield one frame so mobile UI renders the progress deck immediately
+    await new Promise((r) => setTimeout(r, 30));
+
     try {
-      const arrayBuffer = await file.arrayBuffer();
+      let arrayBuffer: ArrayBuffer | null = await file.arrayBuffer();
       const audioBuffer = await decodeAudioArrayBuffer(arrayBuffer);
+      arrayBuffer = null; // Allow GC to reclaim raw video container bytes immediately
+
       const cleanName = file.name.replace(/\.[^/.]+$/, "");
       const startSec = parseTimeInput(clipStartStr, 0);
       const parsedEnd = parseTimeInput(clipEndStr, audioBuffer.duration);
+      const maxDefaultDur = mobile ? 45 : 90;
       const endSec =
-        audioBuffer.duration <= 90
+        audioBuffer.duration <= maxDefaultDur
           ? audioBuffer.duration
           : parsedEnd > startSec
             ? Math.min(parsedEnd, audioBuffer.duration)
-            : Math.min(60, audioBuffer.duration);
+            : Math.min(maxDefaultDur, audioBuffer.duration);
 
       await runFullAnalysisPipeline({
         audioBuffer,
@@ -494,7 +545,9 @@ export function FretFlowApp({
       });
     } catch (err) {
       const msg =
-        err instanceof Error ? err.message : "音声ファイルの読み込みに失敗しました。";
+        err instanceof Error
+          ? `ファイルの音声デコードに失敗しました: ${err.message}（動画の場合は30〜60秒程度にトリミングするか、音声ファイル・マイク録音をお試しください）`
+          : "動画・音声ファイルの読み込みに失敗しました。";
       setProgress({ stage: "error", percent: 0, message: msg });
       setIntakeError(msg);
     }
@@ -1201,11 +1254,11 @@ export function FretFlowApp({
                       onChange={(e) => setSeparationMode(e.target.value as SeparationMode)}
                       disabled={isRunningPipeline}
                     >
-                      <option value="ai_htdemucs_6s">
-                        AI 6-Stem (HTDemucs 6s / 高精度・初回モデル取得)
-                      </option>
                       <option value="fast_dsp">
-                        高速DSP ギター強調分離 (約2秒・モデル不要)
+                        高速DSP ギター強調分離 (約2秒・iPhone/スマホ推奨)
+                      </option>
+                      <option value="ai_htdemucs_6s">
+                        AI 6-Stem (HTDemucs 6s / PC推奨・高精度)
                       </option>
                       <option value="none">分離なし (ギター単体音源向け)</option>
                     </select>

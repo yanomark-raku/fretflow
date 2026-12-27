@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { getSupabaseAdmin } from "@/lib/supabase";
 import { FretFlowApp } from "@/components/FretFlowApp";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 import type { TabSongRecord } from "@/types/tab";
 
 export const dynamic = "force-dynamic";
@@ -30,9 +31,11 @@ export default async function SavedTabPage(props: {
   }
 
   return (
-    <FretFlowApp
-      initialSongs={(list ?? []) as Omit<TabSongRecord, "tab_data" | "alphatex">[]}
-      initialActiveSong={song as TabSongRecord}
-    />
+    <ErrorBoundary>
+      <FretFlowApp
+        initialSongs={(list ?? []) as Omit<TabSongRecord, "tab_data" | "alphatex">[]}
+        initialActiveSong={song as TabSongRecord}
+      />
+    </ErrorBoundary>
   );
 }

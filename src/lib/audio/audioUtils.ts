@@ -3,15 +3,23 @@
  * waveform peak computation, WAV encoding, and demo song synthesis.
  */
 
+export function isMobileDevice(): boolean {
+  if (typeof navigator === "undefined") return false;
+  const ua = navigator.userAgent || "";
+  if (/iPhone|iPad|iPod|Android|Mobile/i.test(ua)) return true;
+  // Detect iPadOS requesting desktop site
+  if (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) return true;
+  return false;
+}
+
 export async function decodeAudioArrayBuffer(arrayBuffer: ArrayBuffer): Promise<AudioBuffer> {
   const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
   const ctx = new AudioCtx();
   try {
-    // Copy buffer because decodeAudioData detaches the input ArrayBuffer
-    const copy = arrayBuffer.slice(0);
-    return await ctx.decodeAudioData(copy);
+    // Pass arrayBuffer directly (zero-copy) to avoid doubling 50-150MB iPhone screen recordings in RAM
+    return await ctx.decodeAudioData(arrayBuffer);
   } finally {
-    await ctx.close();
+    await ctx.close().catch(() => {});
   }
 }
 

@@ -308,16 +308,20 @@ async function runHtDemucs6s(
  */
 async function runFastDspIsolation(
   sourceBuffer: AudioBuffer,
-  onProgress: (p: SeparationProgress) => void
+  onProgress: (p: SeparationProgress) => void,
+  mobileOptimized = false
 ): Promise<SeparationResult> {
+  const targetSr = mobileOptimized ? 22050 : 44100;
   onProgress({
     phase: "separating_guitar",
     percent: 25,
     message: "高速DSPフィルタでギター帯域を抽出中...",
-    detail: "85Hz-4.2kHz バンドパス + ミッド/サイド処理",
+    detail: mobileOptimized
+      ? "iPhone省メモリモード (22.05kHz バンドパス + ステレオ処理)"
+      : "85Hz-4.2kHz バンドパス + ミッド/サイド処理",
   });
 
-  const stereo = await resampleAudioBuffer(sourceBuffer, 44100, 2);
+  const stereo = await resampleAudioBuffer(sourceBuffer, targetSr, 2);
   const length = stereo.length;
   const sr = stereo.sampleRate;
 
@@ -403,7 +407,7 @@ async function runFastDspIsolation(
     phase: "separating_guitar",
     percent: 100,
     message: "高速DSPによるギター抽出が完了しました",
-    detail: "Fast DSP (Bandpass + Mid/Side)",
+    detail: mobileOptimized ? "Fast DSP (Mobile 22.05kHz)" : "Fast DSP (Bandpass + Mid/Side)",
   });
 
   return {
@@ -429,8 +433,25 @@ export async function separateGuitarStem(
     };
   }
 
+  const mobile =
+    typeof navigator !== "undefined" &&
+    (/iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent || "") ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1));
+
   if (mode === "fast_dsp") {
-    return await runFastDspIsolation(sourceBuffer, onProgress);
+    return await runFastDspIsolation(sourceBuffer, onProgress, mobile);
+  }
+
+  // Mobile Safari/Chrome tabs have strict RAM limits (~300-600MB) where loading the 284MB HTDemucs ONNX
+  // model causes immediate OS Jetsam tab crash (white screen). Automatically route to mobile Fast DSP.
+  if (mobile) {
+    onProgress({
+      phase: "separating_guitar",
+      percent: 15,
+      message: "スマホのメモリ保護のため高速DSPギター抽出を使用します...",
+      detail: "HTDemucs 6-Stem (284MB) はPCブラウザ専用です",
+    });
+    return await runFastDspIsolation(sourceBuffer, onProgress, true);
   }
 
   try {
@@ -444,6 +465,6 @@ export async function separateGuitarStem(
       message: "AIモデル実行環境のため高速DSP抽出へ自動切替しました...",
       detail: err instanceof Error ? err.message : "Fallback to Fast DSP",
     });
-    return await runFastDspIsolation(sourceBuffer, onProgress);
+    return await runFastDspIsolation(sourceBuffer, onProgress, mobile);
   }
 }
