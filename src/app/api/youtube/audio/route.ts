@@ -3,6 +3,8 @@ import { parseYouTubeUrl, resolveYouTubeAudioStream } from "@/lib/youtube";
 
 export const maxDuration = 120;
 
+const CHUNK_SIZE = 512 * 1024; // 512 KB chunks avoid YouTube playback-speed throttling
+
 export async function GET(request: NextRequest) {
   const videoIdParam =
     request.nextUrl.searchParams.get("videoId") ||
@@ -36,14 +38,58 @@ export async function GET(request: NextRequest) {
     );
   }
 
+  const { url: baseUrl, mimeType, contentLength, clientName, userAgent } = resolved.stream;
+
+  const baseHeaders = {
+    "User-Agent": userAgent,
+    Accept: "*/*",
+    Origin: "https://www.youtube.com",
+    Referer: "https://www.youtube.com/",
+  };
+
   try {
-    const upstream = await fetch(resolved.stream.url, {
-      headers: {
-        "User-Agent": resolved.stream.userAgent,
-        Accept: "*/*",
-        Origin: "https://www.youtube.com",
-        Referer: "https://www.youtube.com/",
-      },
+    // Fast path: chunked &range= streaming (~30x faster than un-ranged stream)
+    if (contentLength && contentLength > 0 && contentLength <= 60 * 1024 * 1024) {
+      const separator = baseUrl.includes("?") ? "&" : "?";
+      const stream = new ReadableStream<Uint8Array>({
+        async start(controller) {
+          try {
+            let pos = 0;
+            while (pos < contentLength) {
+              const end = Math.min(pos + CHUNK_SIZE - 1, contentLength - 1);
+              const chunkUrl = `${baseUrl}${separator}range=${pos}-${end}`;
+              const res = await fetch(chunkUrl, {
+                headers: baseHeaders,
+                cache: "no-store",
+              });
+              if (!res.ok) {
+                throw new Error(`Upstream chunk failed (HTTP ${res.status})`);
+              }
+              const buf = new Uint8Array(await res.arrayBuffer());
+              if (buf.byteLength === 0) break;
+              controller.enqueue(buf);
+              pos += buf.byteLength;
+            }
+            controller.close();
+          } catch (err) {
+            controller.error(err);
+          }
+        },
+      });
+
+      const headers = new Headers();
+      headers.set("Content-Type", mimeType || "audio/mp4");
+      headers.set("Content-Length", String(contentLength));
+      headers.set("Cache-Control", "private, max-age=300");
+      headers.set("X-FretFlow-Client", clientName);
+      headers.set("X-FretFlow-Mode", "chunked-range");
+
+      return new NextResponse(stream, { status: 200, headers });
+    }
+
+    // Fallback: direct streaming when contentLength is unavailable
+    const upstream = await fetch(baseUrl, {
+      headers: baseHeaders,
       cache: "no-store",
     });
 
@@ -60,16 +106,14 @@ export async function GET(request: NextRequest) {
     const headers = new Headers();
     headers.set(
       "Content-Type",
-      upstream.headers.get("content-type") || resolved.stream.mimeType || "audio/mp4"
+      upstream.headers.get("content-type") || mimeType || "audio/mp4"
     );
-    const contentLength =
-      upstream.headers.get("content-length") ||
-      (resolved.stream.contentLength ? String(resolved.stream.contentLength) : null);
-    if (contentLength) {
-      headers.set("Content-Length", contentLength);
+    const upstreamLen = upstream.headers.get("content-length");
+    if (upstreamLen) {
+      headers.set("Content-Length", upstreamLen);
     }
     headers.set("Cache-Control", "private, max-age=300");
-    headers.set("X-FretFlow-Client", resolved.stream.clientName);
+    headers.set("X-FretFlow-Client", clientName);
 
     return new NextResponse(upstream.body, {
       status: 200,
