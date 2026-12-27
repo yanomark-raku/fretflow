@@ -1,40 +1,94 @@
+/* ============================================================
+   FretFlow — Warm Analog Luthier Studio Design System
+   Vanilla CSS with CSS Custom Properties
+   ============================================================ */
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Studio Chassis Palette (Warm Ebony & Roasted Walnut) */
+  --bg-canvas: #11100f;
+  --bg-surface: #181614;
+  --bg-elevated: #211e1b;
+  --bg-inset: #131110;
+  --bg-hover: #2a2622;
+
+  /* Warm Parchment TAB Paper */
+  --paper-bg: #faf5eb;
+  --paper-surface: #f2eadc;
+  --paper-ink: #1e1a16;
+  --paper-muted: #6c6155;
+  --paper-line: #cfc4b0;
+  --paper-bar: #9f927d;
+
+  /* Text Hierarchy */
+  --text-primary: #f5efe6;
+  --text-secondary: #b7aba0;
+  --text-muted: #7f746a;
+  --text-inverse: #141210;
+
+  /* Hardware Accents (Burnished Amber, Acoustic Sage, Terracotta) */
+  --accent-amber: #db7c26;
+  --accent-amber-bright: #ef9c47;
+  --accent-amber-soft: rgba(219, 124, 38, 0.14);
+  --accent-sage: #4f9473;
+  --accent-sage-soft: rgba(79, 148, 115, 0.15);
+  --accent-terracotta: #c8523f;
+  --accent-terracotta-soft: rgba(200, 82, 63, 0.15);
+  --accent-steel: #6b8fa8;
+
+  /* Hairlines & Borders */
+  --border-subtle: rgba(240, 226, 208, 0.08);
+  --border-default: rgba(240, 226, 208, 0.14);
+  --border-strong: rgba(240, 226, 208, 0.24);
+
+  /* Radii */
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-pill: 999px;
+
+  /* Shadows */
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.28);
+  --shadow-md: 0 8px 28px rgba(0, 0, 0, 0.38);
+  --shadow-paper: 0 12px 36px rgba(0, 0, 0, 0.42);
+
+  /* Typography */
+  --font-sans: "Space Grotesk", "Noto Sans JP", "Hiragino Kaku Gothic ProN", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-editorial: "Instrument Serif", Georgia, "Yu Mincho", serif;
+  --font-code: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Transitions */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
 }
 
 html {
-  height: 100%;
-}
-
-html,
-body {
-  max-width: 100vw;
-  overflow-x: hidden;
-}
-
-body {
-  min-height: 100%;
-  display: flex;
-  flex-direction: column;
-  color: var(--foreground);
-  background: var(--background);
-  font-family: Arial, Helvetica, sans-serif;
+  color-scheme: dark;
+  scroll-behavior: smooth;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-* {
-  box-sizing: border-box;
-  padding: 0;
-  margin: 0;
+body {
+  min-height: 100vh;
+  background-color: var(--bg-canvas);
+  background-image: radial-gradient(
+      ellipse 80% 50% at 50% -10%,
+      rgba(219, 124, 38, 0.07),
+      transparent 70%
+    );
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  line-height: 1.55;
+  overflow-x: hidden;
 }
 
 a {
@@ -42,8 +96,1445 @@ a {
   text-decoration: none;
 }
 
-@media (prefers-color-scheme: dark) {
-  html {
-    color-scheme: dark;
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  background: none;
+  border: none;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.48;
+}
+
+/* ============================================================
+   App Shell & Header
+   ============================================================ */
+
+.app-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: rgba(17, 16, 15, 0.88);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.header-inner {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 0.85rem 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.brand-mark {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  transition: opacity 0.2s ease;
+}
+
+.brand-mark:hover {
+  opacity: 0.9;
+}
+
+.brand-emblem {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: linear-gradient(145deg, #2a241e, #1a1714);
+  border: 1px solid rgba(219, 124, 38, 0.35);
+  display: grid;
+  place-items: center;
+  color: var(--accent-amber-bright);
+  box-shadow: inset 0 1px 0 rgba(255, 240, 220, 0.08);
+}
+
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+
+.brand-name {
+  font-size: 1.12rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+.brand-sub {
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.nav-tabs {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: var(--bg-inset);
+  border: 1px solid var(--border-subtle);
+  padding: 0.25rem;
+  border-radius: var(--radius-pill);
+}
+
+.nav-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 0.95rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.86rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  transition: all 0.2s var(--ease-out);
+}
+
+.nav-tab:hover {
+  color: var(--text-primary);
+}
+
+.nav-tab.active {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-sm);
+}
+
+.nav-badge {
+  font-family: var(--font-code);
+  font-size: 0.72rem;
+  padding: 0.08rem 0.42rem;
+  border-radius: var(--radius-pill);
+  background: var(--accent-amber-soft);
+  color: var(--accent-amber-bright);
+}
+
+.header-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.hw-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.32rem 0.7rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+  font-family: var(--font-code);
+}
+
+.hw-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent-sage);
+}
+
+.hw-dot.wasm {
+  background: var(--accent-amber);
+}
+
+/* ============================================================
+   Main Container & Hero Intake
+   ============================================================ */
+
+.main-container {
+  flex: 1;
+  width: 100%;
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 1.75rem 1.5rem 4rem;
+}
+
+.hero-section {
+  max-width: 920px;
+  margin: 0.75rem auto 2.25rem;
+  text-align: center;
+}
+
+.hero-title {
+  font-size: clamp(1.9rem, 3.8vw, 2.9rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.18;
+  color: var(--text-primary);
+  margin-bottom: 0.75rem;
+}
+
+.hero-title em {
+  font-family: var(--font-editorial);
+  font-style: italic;
+  font-weight: 400;
+  color: var(--accent-amber-bright);
+  padding-right: 0.08em;
+}
+
+.hero-subtitle {
+  max-width: 660px;
+  margin: 0 auto 1.75rem;
+  font-size: 0.96rem;
+  color: var(--text-secondary);
+  line-height: 1.65;
+}
+
+/* Intake Console Card */
+.intake-console {
+  background: linear-gradient(180deg, var(--bg-surface) 0%, #151311 100%);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-xl);
+  padding: 1.35rem;
+  box-shadow: var(--shadow-md);
+  text-align: left;
+}
+
+.url-form {
+  display: flex;
+  gap: 0.65rem;
+  align-items: stretch;
+}
+
+.url-input-wrap {
+  flex: 1;
+  position: relative;
+  display: flex;
+  align-items: center;
+  background: var(--bg-inset);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.url-input-wrap:focus-within {
+  border-color: var(--accent-amber);
+  box-shadow: 0 0 0 3px var(--accent-amber-soft);
+}
+
+.url-input-icon {
+  margin-left: 0.9rem;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.url-input {
+  width: 100%;
+  background: transparent;
+  border: none;
+  outline: none;
+  padding: 0.85rem 0.85rem;
+  font-size: 0.95rem;
+  color: var(--text-primary);
+}
+
+.url-input::placeholder {
+  color: var(--text-muted);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.65rem 1.15rem;
+  border-radius: var(--radius-md);
+  font-size: 0.88rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: all 0.18s var(--ease-out);
+  border: 1px solid transparent;
+}
+
+.btn-primary {
+  background: linear-gradient(180deg, #e58732 0%, #c86a19 100%);
+  color: #16110c;
+  box-shadow: inset 0 1px 0 rgba(255, 240, 220, 0.35), 0 4px 14px rgba(219, 124, 38, 0.28);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: linear-gradient(180deg, #f0953f 0%, #d4731e 100%);
+  transform: translateY(-1px);
+}
+
+.btn-secondary {
+  background: var(--bg-elevated);
+  border-color: var(--border-default);
+  color: var(--text-primary);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background: var(--bg-hover);
+  border-color: var(--border-strong);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--text-secondary);
+}
+
+.btn-ghost:hover:not(:disabled) {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+}
+
+.btn-sage {
+  background: var(--accent-sage-soft);
+  border-color: rgba(79, 148, 115, 0.35);
+  color: #8fd4b2;
+}
+
+.btn-sage:hover:not(:disabled) {
+  background: rgba(79, 148, 115, 0.24);
+}
+
+.btn-danger {
+  background: var(--accent-terracotta-soft);
+  border-color: rgba(200, 82, 63, 0.35);
+  color: #f29486;
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: rgba(200, 82, 63, 0.26);
+}
+
+.btn-sm {
+  padding: 0.42rem 0.78rem;
+  font-size: 0.8rem;
+  border-radius: var(--radius-sm);
+}
+
+.btn-icon {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: var(--radius-sm);
+}
+
+/* Quick Actions Row below URL bar */
+.intake-secondary-row {
+  margin-top: 0.9rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.intake-alt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.intake-hint {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+/* Config Strip inside Intake */
+.config-grid {
+  margin-top: 1.15rem;
+  padding-top: 1.15rem;
+  border-top: 1px solid var(--border-subtle);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+  gap: 0.85rem;
+}
+
+.config-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.config-label {
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.config-select,
+.config-input {
+  width: 100%;
+  background: var(--bg-inset);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  padding: 0.55rem 0.75rem;
+  font-size: 0.86rem;
+  color: var(--text-primary);
+  outline: none;
+  transition: border-color 0.18s ease;
+}
+
+.config-select:focus,
+.config-input:focus {
+  border-color: var(--accent-amber);
+}
+
+/* Track Preview Card (when YouTube URL fetched) */
+.track-preview-card {
+  margin-top: 1.15rem;
+  padding: 1rem;
+  background: var(--bg-inset);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.track-thumb {
+  width: 120px;
+  height: 68px;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+  background: var(--bg-elevated);
+  flex-shrink: 0;
+  border: 1px solid var(--border-subtle);
+}
+
+.track-preview-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.track-preview-title {
+  font-size: 0.98rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.track-preview-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+  margin-top: 0.3rem;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.pill-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.16rem 0.55rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.73rem;
+  font-weight: 600;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+}
+
+.pill-tag.yt-music {
+  background: var(--accent-terracotta-soft);
+  border-color: rgba(200, 82, 63, 0.3);
+  color: #f3a194;
+}
+
+.pill-tag.sage {
+  background: var(--accent-sage-soft);
+  border-color: rgba(79, 148, 115, 0.3);
+  color: #93d6b6;
+}
+
+.pill-tag.amber {
+  background: var(--accent-amber-soft);
+  border-color: rgba(219, 124, 38, 0.32);
+  color: var(--accent-amber-bright);
+}
+
+/* Clip Range Controls */
+.clip-range-bar {
+  margin-top: 0.9rem;
+  padding: 0.85rem 1rem;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+}
+
+.clip-range-inputs {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-family: var(--font-code);
+  font-size: 0.82rem;
+}
+
+.clip-time-input {
+  width: 78px;
+  background: var(--bg-inset);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-xs);
+  padding: 0.32rem 0.5rem;
+  text-align: center;
+  font-family: var(--font-code);
+  font-size: 0.82rem;
+}
+
+.clip-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+/* ============================================================
+   Pipeline Progress Deck
+   ============================================================ */
+
+.pipeline-deck {
+  margin: 1.5rem auto;
+  max-width: 920px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-xl);
+  padding: 1.4rem 1.5rem;
+  box-shadow: var(--shadow-md);
+}
+
+.pipeline-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.pipeline-title {
+  font-size: 1rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.pipeline-percent {
+  font-family: var(--font-code);
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--accent-amber-bright);
+}
+
+.progress-track {
+  width: 100%;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-inset);
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+}
+
+.progress-fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, var(--accent-amber), var(--accent-amber-bright));
+  transition: width 0.25s var(--ease-out);
+}
+
+.pipeline-steps-row {
+  margin-top: 1.1rem;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.65rem;
+}
+
+.pipeline-step {
+  padding: 0.65rem 0.75rem;
+  border-radius: var(--radius-md);
+  background: var(--bg-inset);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.pipeline-step.active {
+  background: var(--accent-amber-soft);
+  border-color: rgba(219, 124, 38, 0.4);
+}
+
+.pipeline-step.done {
+  background: var(--accent-sage-soft);
+  border-color: rgba(79, 148, 115, 0.35);
+}
+
+.pipeline-step-num {
+  font-family: var(--font-code);
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
+.pipeline-step.active .pipeline-step-num {
+  color: var(--accent-amber-bright);
+}
+
+.pipeline-step.done .pipeline-step-num {
+  color: #93d6b6;
+}
+
+.pipeline-step-name {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.pipeline-detail {
+  margin-top: 0.85rem;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  font-family: var(--font-code);
+}
+
+/* Error / Alert Banner */
+.alert-banner {
+  margin-top: 1rem;
+  padding: 0.9rem 1.1rem;
+  border-radius: var(--radius-md);
+  background: var(--accent-terracotta-soft);
+  border: 1px solid rgba(200, 82, 63, 0.38);
+  color: #ffd7d0;
+  font-size: 0.88rem;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.85rem;
+}
+
+.alert-banner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.65rem;
+}
+
+/* ============================================================
+   TAB Player Studio Workspace
+   ============================================================ */
+
+.studio-workspace {
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+}
+
+/* Song Header Strip */
+.song-header-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+}
+
+.song-identity {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  min-width: 0;
+}
+
+.song-cover {
+  width: 64px;
+  height: 44px;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+}
+
+.song-title-block {
+  min-width: 0;
+}
+
+.song-title-h2 {
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 480px;
+}
+
+.song-meta-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.song-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+/* Sticky Transport + Mixer Console */
+.transport-console {
+  position: sticky;
+  top: 63px;
+  z-index: 30;
+  background: rgba(24, 22, 20, 0.94);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  padding: 0.95rem 1.15rem;
+  box-shadow: var(--shadow-md);
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.transport-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+}
+
+.transport-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.play-btn-main {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #e58732 0%, #c86a19 100%);
+  color: #16110c;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 4px 16px rgba(219, 124, 38, 0.35);
+  transition: transform 0.16s var(--ease-out);
+}
+
+.play-btn-main:hover:not(:disabled) {
+  transform: scale(1.05);
+}
+
+.time-readout {
+  font-family: var(--font-code);
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  background: var(--bg-inset);
+  border: 1px solid var(--border-subtle);
+  padding: 0.38rem 0.72rem;
+  border-radius: var(--radius-sm);
+  min-width: 126px;
+  text-align: center;
+}
+
+.time-readout span {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+/* Audio Mix Mode Segmented Control */
+.mix-switcher {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.22rem;
+  background: var(--bg-inset);
+  border: 1px solid var(--border-subtle);
+  padding: 0.22rem;
+  border-radius: var(--radius-md);
+}
+
+.mix-btn {
+  padding: 0.38rem 0.7rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  transition: all 0.16s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+}
+
+.mix-btn:hover:not(:disabled) {
+  color: var(--text-primary);
+}
+
+.mix-btn.active {
+  background: var(--bg-elevated);
+  color: var(--accent-amber-bright);
+  box-shadow: var(--shadow-sm);
+}
+
+.mix-btn.active.guitar-mode {
+  color: #8fd4b2;
+}
+
+/* Practice Controls (Speed, Loop, Metronome) */
+.practice-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.speed-select {
+  background: var(--bg-inset);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  padding: 0.36rem 0.55rem;
+  font-family: var(--font-code);
+  font-size: 0.78rem;
+  color: var(--text-primary);
+}
+
+.toggle-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.38rem 0.68rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.78rem;
+  font-weight: 600;
+  background: var(--bg-inset);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  transition: all 0.16s ease;
+}
+
+.toggle-chip:hover {
+  color: var(--text-primary);
+  border-color: var(--border-default);
+}
+
+.toggle-chip.active {
+  background: var(--accent-amber-soft);
+  border-color: rgba(219, 124, 38, 0.4);
+  color: var(--accent-amber-bright);
+}
+
+/* Dual Waveform Timeline Scrubber */
+.waveform-scrubber {
+  position: relative;
+  height: 54px;
+  background: var(--bg-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  overflow: hidden;
+  user-select: none;
+}
+
+.waveform-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.waveform-loop-band {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: rgba(219, 124, 38, 0.18);
+  border-left: 2px solid var(--accent-amber-bright);
+  border-right: 2px solid var(--accent-amber-bright);
+  pointer-events: none;
+}
+
+.waveform-playhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--accent-amber-bright);
+  box-shadow: 0 0 8px rgba(239, 156, 71, 0.8);
+  pointer-events: none;
+}
+
+.waveform-legend {
+  position: absolute;
+  right: 8px;
+  top: 4px;
+  display: flex;
+  gap: 0.65rem;
+  font-size: 0.66rem;
+  font-family: var(--font-code);
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.legend-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  margin-right: 4px;
+}
+
+/* ============================================================
+   Interactive Live Fretboard Neck Visualizer
+   ============================================================ */
+
+.fretboard-panel {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  padding: 0.9rem 1.15rem;
+}
+
+.fretboard-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.65rem;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.fretboard-scroll {
+  overflow-x: auto;
+  padding-bottom: 0.2rem;
+}
+
+.fretboard-svg {
+  display: block;
+  width: 100%;
+  min-width: 760px;
+  height: 148px;
+}
+
+/* ============================================================
+   Interactive Guitar TAB Sheet (Parchment + Dark Stage Modes)
+   ============================================================ */
+
+.tab-sheet-container {
+  background: var(--paper-bg);
+  color: var(--paper-ink);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-paper);
+  border: 1px solid rgba(255, 245, 225, 0.14);
+  overflow: hidden;
+}
+
+.tab-sheet-container.dark-stage {
+  background: #171513;
+  color: #f3ece2;
+  border-color: var(--border-default);
+}
+
+.tab-sheet-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 1.15rem;
+  background: var(--paper-surface);
+  border-bottom: 1px solid var(--paper-line);
+}
+
+.tab-sheet-container.dark-stage .tab-sheet-toolbar {
+  background: #1f1c19;
+  border-bottom-color: var(--border-subtle);
+}
+
+.tab-sheet-title {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.tab-sheet-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.sheet-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.65rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.76rem;
+  font-weight: 600;
+  border: 1px solid var(--paper-line);
+  background: rgba(255, 255, 255, 0.65);
+  color: var(--paper-ink);
+  transition: all 0.15s ease;
+}
+
+.sheet-btn:hover {
+  background: #ffffff;
+}
+
+.sheet-btn.active {
+  background: var(--accent-amber);
+  border-color: var(--accent-amber);
+  color: #fff;
+}
+
+.tab-sheet-container.dark-stage .sheet-btn {
+  background: var(--bg-elevated);
+  border-color: var(--border-default);
+  color: var(--text-primary);
+}
+
+.tab-sheet-container.dark-stage .sheet-btn.active {
+  background: var(--accent-amber);
+  border-color: var(--accent-amber);
+  color: #16110c;
+}
+
+.tab-sheet-viewport {
+  padding: 1.25rem 1.25rem 1.75rem;
+  max-height: 620px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.tab-system-row {
+  position: relative;
+  display: grid;
+  gap: 0;
+  border-radius: var(--radius-sm);
+}
+
+.tab-measure-card {
+  position: relative;
+  padding: 0.35rem 0;
+  transition: background 0.15s ease;
+  cursor: pointer;
+}
+
+.tab-measure-card:hover {
+  background: rgba(219, 124, 38, 0.05);
+}
+
+.tab-measure-card.is-current {
+  background: rgba(219, 124, 38, 0.09);
+}
+
+.tab-measure-card.is-looped {
+  background: rgba(79, 148, 115, 0.09);
+}
+
+.tab-measure-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+/* Inline Note Editor Popover */
+.note-editor-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.65rem 1.15rem;
+  background: rgba(219, 124, 38, 0.12);
+  border-bottom: 1px solid rgba(219, 124, 38, 0.28);
+  font-size: 0.82rem;
+}
+
+.note-editor-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+/* YouTube Sync Drawer / Side-by-side */
+.studio-split-bar {
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  gap: 1.15rem;
+  align-items: start;
+}
+
+.yt-player-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.yt-player-frame-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #0b0a09;
+}
+
+.yt-player-frame-wrap iframe,
+.yt-player-frame-wrap > div {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.yt-player-caption {
+  padding: 0.7rem 0.9rem;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+/* ============================================================
+   Library Grid
+   ============================================================ */
+
+.library-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.library-title {
+  font-size: 1.45rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.library-search {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  padding: 0.45rem 0.85rem;
+  min-width: 260px;
+}
+
+.library-search input {
+  background: transparent;
+  border: none;
+  outline: none;
+  width: 100%;
+  font-size: 0.88rem;
+}
+
+.library-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  gap: 1.1rem;
+}
+
+.library-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.2s var(--ease-out), border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.library-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(219, 124, 38, 0.36);
+  box-shadow: var(--shadow-md);
+}
+
+.library-card-thumb {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: linear-gradient(135deg, #25201c, #171412);
+  overflow: hidden;
+}
+
+.library-card-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.library-card-fallback {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  color: var(--accent-amber);
+}
+
+.library-card-badges {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  right: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.card-chip {
+  font-family: var(--font-code);
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 0.2rem 0.5rem;
+  border-radius: var(--radius-xs);
+  background: rgba(17, 16, 15, 0.82);
+  backdrop-filter: blur(6px);
+  color: var(--text-primary);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.library-card-body {
+  padding: 1rem;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.library-card-title {
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.library-card-artist {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.library-card-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: auto;
+  padding-top: 0.4rem;
+}
+
+.library-card-footer {
+  padding: 0.75rem 1rem;
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.empty-state {
+  padding: 3.5rem 1.5rem;
+  text-align: center;
+  background: var(--bg-surface);
+  border: 1px dashed var(--border-default);
+  border-radius: var(--radius-xl);
+  color: var(--text-secondary);
+}
+
+.empty-state h3 {
+  font-size: 1.1rem;
+  color: var(--text-primary);
+  margin: 0.75rem 0 0.4rem;
+}
+
+/* ============================================================
+   How It Works Strip (Concise 3-step studio flow)
+   ============================================================ */
+
+.workflow-strip {
+  max-width: 1020px;
+  margin: 2rem auto 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+}
+
+.workflow-step-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 1.15rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.workflow-num {
+  font-family: var(--font-code);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--accent-amber-bright);
+  letter-spacing: 0.08em;
+}
+
+.workflow-step-card h3 {
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.workflow-step-card p {
+  font-size: 0.83rem;
+  color: var(--text-secondary);
+  line-height: 1.55;
+}
+
+/* ============================================================
+   Toast & Modal
+   ============================================================ */
+
+.toast-banner {
+  position: fixed;
+  bottom: 1.5rem;
+  right: 1.5rem;
+  z-index: 60;
+  padding: 0.75rem 1.1rem;
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  border: 1px solid rgba(219, 124, 38, 0.42);
+  color: var(--text-primary);
+  font-size: 0.86rem;
+  font-weight: 500;
+  box-shadow: var(--shadow-md);
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  animation: slideUpFade 0.25s var(--ease-out);
+}
+
+@keyframes slideUpFade {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.spin {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ============================================================
+   Responsive Breakpoints
+   ============================================================ */
+
+@media (max-width: 960px) {
+  .studio-split-bar {
+    grid-template-columns: 1fr;
+  }
+
+  .pipeline-steps-row {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .workflow-strip {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 680px) {
+  .header-inner {
+    padding: 0.75rem 1rem;
+    flex-wrap: wrap;
+  }
+
+  .header-meta {
+    display: none;
+  }
+
+  .main-container {
+    padding: 1.25rem 1rem 3rem;
+  }
+
+  .url-form {
+    flex-direction: column;
+  }
+
+  .track-preview-card {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .track-thumb {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+  }
+
+  .transport-console {
+    position: static;
   }
 }

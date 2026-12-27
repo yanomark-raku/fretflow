@@ -9,9 +9,15 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@spotify/basic-pitch": "^1.0.1",
+    "@supabase/supabase-js": "^2.121.0",
+    "@tensorflow/tfjs": "^4.22.0",
+    "lucide-react": "^1.96.0",
     "next": "16.5.3",
+    "onnxruntime-web": "^1.31.1",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^20",
